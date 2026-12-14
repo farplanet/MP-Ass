@@ -1,8 +1,141 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MP-Ass — отзывы Ozon</title><link rel="stylesheet" href="style.css">
-<header><a class="brand" href="./">MP-Ass<span> / отзывы</span></a><a href="cabinet.html">Открыть демо ↗</a></header>
-<main class="landing">
-<section class="hero"><div><p class="eyebrow">Работа с отзывами Ozon</p><h1>Ответы покупателям под вашим контролем</h1><p>Разбирайте отзывы в одной очереди. Подготовьте черновик, уточните ответ и проверьте его перед отправкой.</p><a class="primary" href="cabinet.html">Попробовать кабинет</a></div>
-<aside class="sample"><p class="eyebrow">Пример из очереди</p><b>Настольная лампа «Север»</b><p class="stars">★★★★★</p><blockquote>Свет мягкий, на рабочем столе места почти не занимает.</blockquote><hr><p><b>Черновик ответа</b></p><p>Спасибо за отзыв! Рады, что лампа подошла для вашего рабочего места.</p></aside></section>
-<section class="steps"><article><h2>Очередь отзывов</h2><p>Найдите нужные отзывы по товару, оценке и статусу.</p></article><article><h2>Черновики по правилам</h2><p>Учитывайте тон магазина и проверенные факты о товаре.</p></article><article><h2>Проверка и архив</h2><p>Отредактируйте ответ, подтвердите отправку и посмотрите историю.</p></article></section>
-</main></html>
+<html lang="ru" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Демо MP-Ass для обработки отзывов Ozon. Очередь, черновики ответов, модерация и архив.">
+  <title>MP-Ass — рабочее место для отзывов Ozon</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #101417;
+      --surface: #181e22;
+      --text: #f3f5ed;
+      --muted: #aeb8b6;
+      --line: #36413f;
+      --accent: #d3f384;
+      font: 16px/1.55 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--background); color: var(--text); }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+    .wrap { width: min(1192px, calc(100% - 88px)); margin-inline: auto; }
+    .top { position: sticky; top: 0; z-index: 2; background: #101417; border-bottom: 1px solid var(--line); }
+    .top .wrap, .footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .top .wrap { min-height: 72px; }
+    .brand { display: inline-flex; gap: 10px; align-items: center; font-size: 22px; font-weight: 780; letter-spacing: -.05em; }
+    .mark { width: 21px; height: 15px; border-block: 4px solid var(--accent); transform: skewX(-20deg); }
+    .link { font-size: 14px; font-weight: 650; }
+    .link:hover { color: var(--accent); }
+    .intro { min-height: calc(100svh - 73px); min-height: min(830px, calc(100svh - 73px)); display: grid; align-items: center; background: radial-gradient(ellipse at 85% 50%, #29382e 0%, transparent 57%); }
+    .hero { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(24px, 5vw, 82px); padding-block: 76px; }
+    .kicker { margin: 0 0 16px; color: var(--accent); font: 650 12px/1.4 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(48px, 5.3vw, 78px); line-height: .99; letter-spacing: -.075em; font-weight: 740; }
+    .lead { max-width: 39ch; margin-top: 24px; color: var(--muted); font-size: clamp(16px, 1.4vw, 19px); }
+    .cta { display: inline-flex; align-items: center; gap: 22px; justify-content: space-between; padding: 13px 17px; margin-top: 27px; border-radius: 6px; background: var(--accent); color: #141c0e; font-weight: 760; transition: transform .18s, background .18s; }
+    .cta:hover { transform: translateY(-2px); background: #e4ffa6; }
+    .cta:active { transform: translateY(1px); }
+    .note { margin-top: 12px; color: var(--muted); font-size: 13px; }
+    .app-frame { display: block; min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid #54645b; border-radius: 13px; box-shadow: 0 26px 65px #070a0a9c; transition: transform .2s, border-color .2s; }
+    .app-frame:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .app-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 19px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+    .app-bar strong { color: var(--text); font-size: 15px; }
+    .app-view { display: grid; grid-template-columns: .85fr 1.25fr; }
+    .reviews { padding: 16px 12px; border-right: 1px solid var(--line); }
+    .review { padding: 12px 9px; border-bottom: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
+    .review:first-child { border: 1px solid #75896c; background: #273321; border-radius: 5px; }
+    .review small, .editor small { display: block; color: var(--muted); margin-top: 4px; font-size: 12px; }
+    .editor { padding: 17px 18px; font-size: 13px; }
+    .editor strong { font-size: 16px; }
+    .rating { color: var(--accent); margin: 10px 0 5px; letter-spacing: .1em; }
+    .draft { margin: 15px 0 12px; padding: 11px; border: 1px solid var(--line); border-radius: 5px; background: #111719; }
+    .draft small { margin: 0 0 5px; }
+    .fake-button { display: inline-block; padding: 6px 9px; border-radius: 4px; color: #141c0e; background: var(--accent); font-size: 11px; font-weight: 750; }
+    .workflow { min-height: min(900px, 100svh); border-top: 1px solid var(--line); display: grid; align-items: center; }
+    .workflow .wrap { padding-block: 82px; }
+    h2 { font-size: clamp(35px, 5vw, 66px); line-height: 1.02; letter-spacing: -.06em; max-width: 17ch; }
+    .flow { display: grid; grid-template-columns: repeat(3, 1fr); margin: 38px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .flow li { padding: 25px 22px 0 0; }
+    .flow li + li { border-left: 1px solid var(--line); padding-left: 22px; }
+    .flow strong { display: block; margin-bottom: 8px; font-size: 19px; }
+    .flow p { color: var(--muted); max-width: 32ch; }
+    .footer { min-height: 90px; border-top: 1px solid var(--line); }
+    @media (prefers-reduced-motion: no-preference) {
+      [data-enter] { animation: enter .55s ease-out both; }
+      .app-frame[data-enter] { animation-delay: .08s; }
+      @keyframes enter { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+    }
+    @media (max-width: 900px) {
+      .wrap { width: calc(100% - 48px); }
+      .hero { grid-template-columns: 1fr; gap: 38px; padding-block: 55px; }
+      h1 { max-width: 14ch; }
+    }
+    @media (max-width: 520px) {
+      .wrap { width: calc(100% - 32px); }
+      .top .wrap { min-height: 62px; }
+      .hero { padding-block: 42px; }
+      h1 { font-size: clamp(39px, 11vw, 54px); }
+      .app-view, .flow { grid-template-columns: 1fr; }
+      .reviews { display: none; }
+      .editor { padding: 16px; }
+      .workflow .wrap { padding-block: 56px; }
+      .flow li, .flow li + li { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0; }
+      .flow { border-top: 0; margin-top: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="MP-Ass, главная"><span class="mark" aria-hidden="true"></span>MP-Ass</a>
+      <a class="link" href="cabinet.html">Демокабинет ↗</a>
+    </div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="headline">
+      <div class="hero wrap">
+        <div data-enter>
+          <p class="kicker">Отзывы Ozon</p>
+          <h1 id="headline">Рабочее место для ответов на отзывы</h1>
+          <p class="lead">Отберите отзывы, подготовьте черновики и проверьте каждый ответ перед отправкой.</p>
+          <a class="cta" href="cabinet.html">Открыть демо <span aria-hidden="true">↗</span></a>
+          <p class="note">На тестовых отзывах, без входа в Ozon</p>
+        </div>
+        <a class="app-frame" data-enter href="cabinet.html" aria-label="Открыть очередь отзывов в демокабинете">
+          <div class="app-bar"><strong>Очередь отзывов</strong><span>Ozon · Демо-магазин «Север»</span></div>
+          <div class="app-view">
+            <div class="reviews">
+              <div class="review">Настольная лампа «Север»<small>★ 5 · Черновик</small></div>
+              <div class="review">Органайзер «Клён»<small>★ 4 · Новый</small></div>
+              <div class="review">Подставка «Волна»<small>★ 2 · Новый</small></div>
+            </div>
+            <div class="editor">
+              <strong>Настольная лампа «Север»</strong><small>SKU 101</small>
+              <p class="rating" aria-label="5 из 5">★★★★★</p>
+              <p>Свет мягкий, на рабочем столе места почти не занимает.</p>
+              <div class="draft"><small>Черновик ответа</small><p>Спасибо, что поделились впечатлением! Рады, что лампа подошла для вашего рабочего места.</p></div>
+              <span class="fake-button">Подтвердить публикацию</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="workflow" aria-labelledby="workflow">
+      <div class="wrap">
+        <h2 id="workflow">От входящего отзыва до архива</h2>
+        <ol class="flow">
+          <li><strong>Найдите отзывы</strong><p>Отфильтруйте очередь по оценке или найдите товар по названию и SKU.</p></li>
+          <li><strong>Подготовьте черновики</strong><p>Создайте ответ для одного отзыва или сразу для группы. Тон и подпись задаются в правилах.</p></li>
+          <li><strong>Подтвердите ответ</strong><p>Отредактируйте текст и проверьте результат демонстрационной отправки в архиве.</p></li>
+        </ol>
+        <a class="cta" href="cabinet.html">Попробовать на отзывах <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="footer wrap"><a class="brand" href="./">MP-Ass</a><a class="link" href="cabinet.html">Демокабинет ↗</a></footer>
+</body>
+</html>
