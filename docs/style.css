@@ -3,17 +3,17 @@
 
 /* Cabinet tokens match the public landing page. */
 :root {
-  color-scheme: dark;
-  --ink: #f3f5ed;
-  --surface: #181e22;
-  --muted: #aeb8b6;
-  --line: #36413f;
-  --accent: #d3f384;
+  color-scheme: light;
+  --ink: #19291f;
+  --surface: #ffffff;
+  --muted: #516458;
+  --line: #cbd7cb;
+  --accent: #246344;
   color: var(--ink);
-  background: #101417;
+  background: #f6f8f2;
 }
 header {
-  background: #101417;
+  background: #f6f8f2;
   padding-inline: clamp(16px, 4vw, 56px);
 }
 header > span { color: var(--muted); font-size: 13px; }
@@ -26,11 +26,11 @@ header > span { color: var(--muted); font-size: 13px; }
   transform: skewX(-20deg);
 }
 .workspace { grid-template-columns: 196px minmax(0, 1fr); }
-nav { background: #141a1d; border-right: 1px solid var(--line); padding: 26px 14px; }
+nav { background: #edf3ea; border-right: 1px solid var(--line); padding: 26px 14px; }
 nav button { border-color: transparent; background: transparent; }
 nav button[aria-current=true], .row.active {
-  background: #273321;
-  border-color: #75896c;
+  background: #e5f0e2;
+  border-color: #759779;
 }
 .work { max-width: 1440px; width: 100%; margin-inline: auto; }
 .work h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; letter-spacing: -.055em; }
@@ -40,10 +40,10 @@ nav button[aria-current=true], .row.active {
 .row { padding: 9px; }
 .row input { margin-top: 10px; accent-color: var(--accent); }
 .stars, #notice { color: var(--accent); }
-button, input, select, textarea { background: #111719; }
-button:not(:disabled):hover { border-color: #75896c; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #141c0e; }
-button.primary:not(:disabled):hover { background: #e4ffa6; }
+button, input, select, textarea { background: #f3f7f1; }
+button:not(:disabled):hover { border-color: #759779; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+button.primary:not(:disabled):hover { background: #194c33; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 textarea { resize: vertical; }
 #editor { min-width: 0; overflow-wrap: anywhere; }
