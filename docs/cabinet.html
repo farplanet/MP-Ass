@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Кабинет — MP-Ass</title><link rel="stylesheet" href="style.css">
+<header><a class="brand" href="./">MP-Ass</a><span>Ozon · Демо-магазин «Север»</span></header>
+<main class="workspace">
+<nav aria-label="Разделы"><button type="button" data-view="inbox">Отзывы</button><button type="button" data-view="archive">Архив</button><button type="button" data-view="rules">Правила ответов</button><button type="button" data-view="history">История</button></nav>
+<section class="work"><h1 id="title">Отзывы</h1><p class="muted">Демонстрационные данные. Отправка имитируется, ответы сохраняются в этом браузере.</p>
+<div id="queue"><div class="filters"><input id="search" type="search" placeholder="Товар, SKU или текст" aria-label="Поиск отзывов"><select id="rating" aria-label="Оценка"><option value="">Все оценки</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><button id="batch">Черновики для выбранных</button></div><div class="columns"><div id="list"></div><article id="editor" class="panel"></article></div></div>
+<form id="rules" class="panel" hidden><label>Тон<select name="tone"><option>Дружелюбный</option><option>Деловой</option></select></label><label>Подпись<input name="signature" maxlength="100"></label><label>Стоп-слова через запятую<input name="blocked"></label><button class="primary">Сохранить</button></form>
+<div id="history" class="panel" hidden></div><p id="notice" role="status"></p></section></main>
+<script src="app.js" defer></script></html>
