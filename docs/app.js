@@ -1,0 +1,198 @@
+const examples = [
+  ['101', 'Настольная лампа «Север»', 5, 'Свет мягкий, на рабочем столе места почти не занимает.', 'Три уровня яркости.'],
+  ['102', 'Органайзер «Клён»', 4, 'Удобный, но хотелось бы больше отделений.', 'В модели четыре отделения.'],
+  ['103', 'Подставка «Волна»', 2, 'Одна ножка повреждена, подставка качается.', ''],
+  ['104', 'Настольная лампа «Север»', 3, 'Коробка помялась при доставке, лампа работает.', 'Три уровня яркости.'],
+  ['105', 'Органайзер «Клён»', 5, '', 'В модели четыре отделения.']
+];
+const key = 'mp-ass-demo-v1';
+const initial = {
+  reviews: examples.map(([sku, product, rating, message, fact], id) => ({
+    id, sku, product, rating, message, fact, draft: '', status: 'Новый'
+  })),
+  rules: { tone: 'Дружелюбный', signature: '', blocked: '' },
+  history: []
+};
+function restore() {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || initial;
+  } catch {
+    return initial;
+  }
+}
+const state = restore();
+const selected = new Set();
+const byId = id => document.getElementById(id);
+let view = 'inbox';
+let active = null;
+const titles = { inbox: 'Отзывы', archive: 'Архив', rules: 'Правила ответов', history: 'История' };
+
+function save(message = '') {
+  try {
+    localStorage.setItem(key, JSON.stringify(state));
+    byId('notice').textContent = message;
+  } catch {
+    byId('notice').textContent = 'Браузер заблокировал сохранение. Изменения доступны до перезагрузки.';
+  }
+}
+
+function log(review, action) {
+  state.history.unshift({ product: review.product, action, at: new Date().toLocaleString('ru-RU') });
+}
+
+function generate(review) {
+  const opening = state.rules.tone === 'Деловой' ? 'Благодарим за обратную связь.' : 'Спасибо, что поделились впечатлением!';
+  let detail = 'Благодарим за оценку товара.';
+  if (review.rating <= 2) {
+    detail = 'Сожалеем, что товар пришёл в таком состоянии. По вопросам заказа можно обратиться в поддержку Ozon через карточку заказа.';
+  } else if (review.rating < 5) {
+    detail = review.message.includes('отделений') ? review.fact : 'Учтём ваше замечание.';
+  } else if (review.message) {
+    detail = 'Рады, что товар подошёл для вашего рабочего места.';
+  }
+  review.draft = [opening, detail, state.rules.signature].filter(Boolean).join(' ');
+  review.status = 'Черновик';
+  log(review, 'Создан черновик');
+}
+
+function node(tag, value = '', className = '') {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  element.className = className;
+  return element;
+}
+
+function action(label, handler, className = '') {
+  const button = node('button', label, className);
+  button.type = 'button';
+  button.onclick = handler;
+  return button;
+}
+
+function render() {
+  byId('title').textContent = titles[view];
+  const queueVisible = view === 'inbox' || view === 'archive';
+  byId('queue').hidden = !queueVisible;
+  byId('rules').hidden = view !== 'rules';
+  byId('history').hidden = view !== 'history';
+  for (const button of document.querySelectorAll('[data-view]')) {
+    button.setAttribute('aria-current', String(button.dataset.view === view));
+  }
+  if (view === 'history') {
+    byId('history').replaceChildren(...(state.history.length
+      ? state.history.map(event => node('p', event.at + ' · ' + event.product + ' · ' + event.action))
+      : [node('p', 'Действий пока нет.')]));
+  }
+  if (!queueVisible) return;
+
+  const archived = view === 'archive';
+  const query = byId('search').value.trim().toLowerCase();
+  const rating = byId('rating').value;
+  const reviews = state.reviews.filter(review =>
+    (review.status === 'Опубликовано в демо') === archived &&
+    (!rating || String(review.rating) === rating) &&
+    [review.product, review.sku, review.message].some(value => value.toLowerCase().includes(query)));
+  byId('batch').hidden = archived;
+  byId('batch').disabled = !reviews.some(review => selected.has(review.id));
+  const list = byId('list');
+  list.replaceChildren();
+  if (!reviews.some(review => review.id === active)) active = reviews[0]?.id;
+  for (const review of reviews) {
+    const row = node('div', '', 'row' + (review.id === active ? ' active' : ''));
+    if (!archived) {
+      const checkbox = node('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = selected.has(review.id);
+      checkbox.setAttribute('aria-label', 'Выбрать отзыв ' + (review.id + 1));
+      checkbox.onchange = () => {
+        if (checkbox.checked) selected.add(review.id);
+        else selected.delete(review.id);
+        byId('batch').disabled = !reviews.some(item => selected.has(item.id));
+      };
+      row.append(checkbox);
+    }
+    const open = action(review.product, () => { active = review.id; render(); });
+    open.append(node('small', '★ ' + review.rating + ' · ' + review.status));
+    row.append(open);
+    list.append(row);
+  }
+  byId('batch').onclick = () => {
+    const targets = reviews.filter(review => selected.has(review.id) && !review.draft);
+    for (const review of targets) generate(review);
+    selected.clear();
+    save(targets.length ? 'Черновики готовы: ' + targets.length : 'У выбранных отзывов уже есть черновики.');
+    render();
+  };
+  renderEditor(reviews.find(review => review.id === active));
+}
+
+function renderEditor(review) {
+  const editor = byId('editor');
+  editor.replaceChildren();
+  if (!review) {
+    editor.append(node('p', 'Нет отзывов по этим условиям.'));
+    return;
+  }
+  editor.append(node('h2', review.product), node('p', 'SKU ' + review.sku + ' · ★ ' + review.rating, 'stars'),
+    node('p', review.message || 'Покупатель оставил оценку без текста.'));
+  if (review.fact) editor.append(node('p', 'О товаре: ' + review.fact, 'muted'));
+  const published = review.status === 'Опубликовано в демо';
+  const draft = node('textarea');
+  draft.value = review.draft;
+  draft.disabled = published;
+  const label = node('label', published ? 'Опубликованный ответ' : 'Черновик ответа');
+  label.append(draft);
+  editor.append(label);
+  if (published) return;
+
+  const controls = node('div', '', 'actions');
+  const publish = action('Подтвердить публикацию', () => {
+    if (!review.draft.trim() || review.status === 'Опубликовано в демо') return;
+    const blocked = state.rules.blocked.split(',').map(word => word.trim().toLowerCase()).filter(Boolean);
+    const match = blocked.find(word => review.draft.toLowerCase().includes(word));
+    if (match) {
+      byId('notice').textContent = 'Удалите стоп-слово из ответа: ' + match;
+      return;
+    }
+    review.status = 'Опубликовано в демо';
+    selected.delete(review.id);
+    log(review, review.status);
+    save(review.status);
+    render();
+  }, 'primary');
+  publish.disabled = !review.draft.trim();
+  draft.oninput = () => {
+    review.draft = draft.value;
+    if (review.status === 'Новый') review.status = 'Черновик';
+    publish.disabled = !review.draft.trim();
+    save();
+  };
+  controls.append(action('Сгенерировать черновик', () => {
+    generate(review); save('Черновик готов к проверке.'); render();
+  }), action('Требует внимания', () => {
+    review.status = 'Требует внимания';
+    log(review, review.status);
+    save('Отзыв отмечен для ручной проверки.');
+    render();
+  }), publish);
+  editor.append(controls);
+}
+
+const rulesForm = byId('rules');
+for (const [name, value] of Object.entries(state.rules)) rulesForm.elements[name].value = value;
+rulesForm.onsubmit = event => {
+  event.preventDefault();
+  state.rules = Object.fromEntries(new FormData(rulesForm));
+  save('Правила сохранены.');
+};
+for (const button of document.querySelectorAll('[data-view]')) {
+  button.onclick = () => {
+    view = button.dataset.view;
+    selected.clear();
+    byId('notice').textContent = '';
+    render();
+  };
+}
+byId('search').oninput = render;
+byId('rating').onchange = render;
+render();
