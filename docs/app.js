@@ -126,6 +126,13 @@ function render() {
   renderEditor(reviews.find(review => review.id === active));
 }
 
+function normalizeBlockedText(value) {
+  return value.normalize('NFKC').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/(^| )телеграмм?(?:е|а|у|ом)?(?= |$)/g, '$1telegram')
+    .trim();
+}
+
 function renderEditor(review) {
   const editor = byId('editor');
   editor.replaceChildren();
@@ -148,10 +155,13 @@ function renderEditor(review) {
   const controls = node('div', '', 'actions');
   const publish = action('Подтвердить публикацию', () => {
     if (!review.draft.trim() || review.status === 'Опубликовано в демо') return;
-    const blocked = state.rules.blocked.split(',').map(word => word.trim().toLowerCase()).filter(Boolean);
-    const match = blocked.find(word => review.draft.toLowerCase().includes(word));
+    const response = normalizeBlockedText(review.draft);
+    const match = state.rules.blocked.split(',').find(rule => {
+      const phrase = normalizeBlockedText(rule);
+      return phrase && response.includes(phrase);
+    });
     if (match) {
-      byId('notice').textContent = 'Удалите стоп-слово из ответа: ' + match;
+      byId('notice').textContent = 'Публикация заблокирована. Уберите из ответа стоп-фразу: ' + match.trim();
       return;
     }
     review.status = 'Опубликовано в демо';
