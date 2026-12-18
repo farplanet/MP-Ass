@@ -59,7 +59,9 @@ function generate(review) {
   const opening = state.rules.tone === 'Деловой' ? 'Благодарим за обратную связь.' : 'Спасибо, что поделились впечатлением!';
   let detail = 'Благодарим за оценку товара.';
   if (review.rating <= 2) {
-    detail = 'Сожалеем, что товар пришёл в таком состоянии. По вопросам заказа можно обратиться в поддержку Ozon через карточку заказа.';
+    detail = review.source === 'yandex-market'
+      ? 'Нам жаль, что покупка не оправдала ожиданий. По вопросам заказа можно обратиться в поддержку Маркета через кабинет покупателя.'
+      : 'Сожалеем, что товар пришёл в таком состоянии. По вопросам заказа можно обратиться в поддержку Ozon через карточку заказа.';
   } else if (review.rating < 5) {
     detail = review.message.includes('отделений') ? review.fact : 'Учтём ваше замечание.';
   } else if (review.message) {
@@ -120,7 +122,7 @@ function render() {
       const checkbox = node('input');
       checkbox.type = 'checkbox';
       checkbox.checked = selected.has(review.id);
-      checkbox.setAttribute('aria-label', 'Выбрать отзыв ' + (review.id + 1));
+      checkbox.setAttribute('aria-label', 'Выбрать отзыв о товаре ' + review.product);
       checkbox.onchange = () => {
         if (checkbox.checked) selected.add(review.id);
         else selected.delete(review.id);
@@ -129,7 +131,7 @@ function render() {
       row.append(checkbox);
     }
     const open = action(review.product, () => { active = review.id; render(); });
-    open.append(node('small', '★ ' + review.rating + ' · ' + review.status));
+    open.append(node('small', '★ ' + review.rating + ' · ' + review.status + (review.source ? ' · Яндекс Маркет' : '')));
     row.append(open);
     list.append(row);
   }
@@ -159,6 +161,7 @@ function renderEditor(review) {
   }
   editor.append(node('h2', review.product), node('p', 'SKU ' + review.sku + ' · ★ ' + review.rating, 'stars'),
     node('p', review.message || 'Покупатель оставил оценку без текста.'));
+  if (review.createdAt) editor.append(node('p', new Date(review.createdAt).toLocaleDateString('ru-RU'), 'muted'));
   if (review.fact) editor.append(node('p', 'О товаре: ' + review.fact, 'muted'));
   const published = review.status === 'Опубликовано в демо';
   const draft = node('textarea');
@@ -223,3 +226,53 @@ for (const button of document.querySelectorAll('[data-view]')) {
 byId('search').oninput = render;
 byId('rating').onchange = render;
 render();
+
+function importMarketReviews(file) {
+  if (file?.source !== 'yandex-market' || !/^\d+$/.test(file.businessId) || !Array.isArray(file.reviews)) {
+    throw new Error('Выберите JSON-файл, созданный скриптом выгрузки MP-Ass.');
+  }
+  const ids = new Set(state.reviews.map(review => review.id));
+  const added = [];
+  for (const item of file.reviews) {
+    if (!item || typeof item.id !== 'string' || !/^\d+$/.test(item.id) ||
+        typeof item.sku !== 'string' || typeof item.message !== 'string' ||
+        !Number.isInteger(item.rating) || item.rating < 1 || item.rating > 5) {
+      throw new Error('В файле есть отзыв с некорректными полями.');
+    }
+    const id = 'yandex-market:' + file.businessId + ':' + item.id;
+    if (ids.has(id)) continue;
+    ids.add(id);
+    added.push({
+      id, source: file.source, sku: item.sku, product: item.sku ? 'Товар ' + item.sku : 'Товар без артикула',
+      message: item.message, rating: item.rating, fact: '', draft: '', status: 'Новый',
+      createdAt: typeof item.createdAt === 'string' && Number.isFinite(Date.parse(item.createdAt)) ? item.createdAt : ''
+    });
+  }
+  if (!added.length) return 0;
+  const reviews = [...added, ...state.reviews];
+  localStorage.setItem(key, JSON.stringify({...state, reviews}));
+  state.reviews = reviews;
+  active = added[0].id;
+  return added.length;
+}
+
+byId('import-market').onclick = () => byId('market-file').click();
+byId('market-file').onchange = async event => {
+  const input = event.currentTarget;
+  const file = input.files[0];
+  if (!file) return;
+  input.value = '';
+  try {
+    const count = importMarketReviews(JSON.parse(await file.text()));
+    if (count) {
+      view = 'inbox';
+      selected.clear();
+      byId('search').value = '';
+      byId('rating').value = '';
+      render();
+    }
+    byId('notice').textContent = count ? 'Добавлено отзывов Яндекс Маркета: ' + count : 'Новых отзывов в файле нет.';
+  } catch (error) {
+    byId('notice').textContent = 'Импорт не выполнен. ' + error.message;
+  }
+};
