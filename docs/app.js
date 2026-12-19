@@ -40,6 +40,7 @@ const selected = new Set();
 const byId = id => document.getElementById(id);
 let view = 'inbox';
 let active = null;
+let selecting = false;
 const titles = { inbox: 'Отзывы', archive: 'Архив', rules: 'Правила ответов', history: 'История' };
 
 function save(message = '') {
@@ -111,14 +112,48 @@ function render() {
     (review.status === 'Опубликовано в демо') === archived &&
     (!rating || String(review.rating) === rating) &&
     [review.product, review.sku, review.message].some(value => value.toLowerCase().includes(query)));
-  byId('batch').hidden = archived;
-  byId('batch').disabled = !reviews.some(review => selected.has(review.id));
+  const eligible = archived ? [] : reviews.filter(review => !review.draft.trim());
+  const eligibleIds = new Set(eligible.map(review => review.id));
+  for (const id of selected) {
+    if (!eligibleIds.has(id)) selected.delete(id);
+  }
+  const showSelection = selecting && !archived;
+  byId('selection-tools').hidden = archived;
+  byId('start-selection').hidden = showSelection;
+  byId('start-selection').disabled = !eligible.length;
+  for (const id of ['batch', 'select-all', 'clear-selection', 'cancel-selection', 'selection-count']) {
+    byId(id).hidden = !showSelection;
+  }
+  const updateSelection = () => {
+    byId('batch').disabled = !selected.size;
+    byId('clear-selection').disabled = !selected.size;
+    byId('select-all').disabled = selected.size === eligible.length;
+    byId('selection-count').textContent = 'Выбрано: ' + selected.size;
+  };
+  updateSelection();
+  byId('start-selection').onclick = () => {
+    selecting = true;
+    render();
+  };
+  byId('select-all').onclick = () => {
+    for (const review of eligible) selected.add(review.id);
+    render();
+  };
+  byId('clear-selection').onclick = () => {
+    selected.clear();
+    render();
+  };
+  byId('cancel-selection').onclick = () => {
+    selecting = false;
+    selected.clear();
+    render();
+  };
   const list = byId('list');
   list.replaceChildren();
   if (!reviews.some(review => review.id === active)) active = reviews[0]?.id;
   for (const review of reviews) {
     const row = node('div', '', 'row' + (review.id === active ? ' active' : ''));
-    if (!archived) {
+    if (showSelection && eligibleIds.has(review.id)) {
       const checkbox = node('input');
       checkbox.type = 'checkbox';
       checkbox.checked = selected.has(review.id);
@@ -126,7 +161,7 @@ function render() {
       checkbox.onchange = () => {
         if (checkbox.checked) selected.add(review.id);
         else selected.delete(review.id);
-        byId('batch').disabled = !reviews.some(item => selected.has(item.id));
+        updateSelection();
       };
       row.append(checkbox);
     }
@@ -136,10 +171,12 @@ function render() {
     list.append(row);
   }
   byId('batch').onclick = () => {
-    const targets = reviews.filter(review => selected.has(review.id) && !review.draft);
+    const targets = eligible.filter(review => selected.has(review.id) && !review.draft.trim());
+    if (!targets.length) return;
     for (const review of targets) generate(review);
     selected.clear();
-    save(targets.length ? 'Черновики готовы: ' + targets.length : 'У выбранных отзывов уже есть черновики.');
+    selecting = false;
+    save('Черновики готовы: ' + targets.length);
     render();
   };
   renderEditor(reviews.find(review => review.id === active));
@@ -218,6 +255,7 @@ rulesForm.onsubmit = event => {
 for (const button of document.querySelectorAll('[data-view]')) {
   button.onclick = () => {
     view = button.dataset.view;
+    selecting = false;
     selected.clear();
     byId('notice').textContent = '';
     render();
@@ -266,6 +304,7 @@ byId('market-file').onchange = async event => {
     const count = importMarketReviews(JSON.parse(await file.text()));
     if (count) {
       view = 'inbox';
+      selecting = false;
       selected.clear();
       byId('search').value = '';
       byId('rating').value = '';
