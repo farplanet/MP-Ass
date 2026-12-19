@@ -4,7 +4,15 @@
 <main class="workspace">
 <nav aria-label="Разделы"><button type="button" data-view="inbox">Отзывы</button><button type="button" data-view="archive">Архив</button><button type="button" data-view="rules">Правила ответов</button><button type="button" data-view="history">История</button></nav>
 <section class="work"><h1 id="title">Отзывы</h1><button type="button" id="import-market">Импорт отзывов Яндекс Маркета</button><input id="market-file" type="file" accept=".json,application/json" hidden><p class="muted">Отзывы и черновики хранятся в этом браузере. Отправка имитируется.</p>
-<div id="queue"><div class="filters"><input id="search" type="search" placeholder="Товар, SKU или текст" aria-label="Поиск отзывов"><select id="rating" aria-label="Оценка"><option value="">Все оценки</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><button id="batch">Черновики для выбранных</button></div><div class="columns"><div id="list"></div><article id="editor" class="panel"></article></div></div>
+<div id="queue"><div class="filters"><input id="search" type="search" placeholder="Товар, SKU или текст" aria-label="Поиск отзывов"><select id="rating" aria-label="Оценка"><option value="">Все оценки</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+<div class="actions" id="selection-tools" aria-label="Выбор отзывов">
+  <button type="button" class="primary" id="start-selection">Выбрать отзывы для генерации ответов</button>
+  <button type="button" class="primary" id="batch" hidden disabled>Сгенерировать черновики</button>
+  <button type="button" id="select-all" hidden>Выбрать все</button>
+  <button type="button" id="clear-selection" hidden>Снять все</button>
+  <button type="button" id="cancel-selection" hidden>Отменить</button>
+  <output id="selection-count" aria-live="polite" hidden></output>
+</div><div class="columns"><div id="list"></div><article id="editor" class="panel"></article></div></div>
 <form id="rules" class="panel" hidden><label>Тон<select name="tone"><option>Дружелюбный</option><option>Деловой</option></select></label><label>Подпись<input name="signature" maxlength="100"></label><label>Стоп-слова через запятую<input name="blocked"></label><button class="primary">Сохранить</button></form>
 <div id="history" class="panel" hidden></div><p id="notice" role="status"></p></section></main>
-<script src="app.js?v=market-import1" defer></script></html>
+<script src="app.js?v=batch-select1" defer></script></html>
